@@ -1,4 +1,4 @@
-const { valutaCondizioni } = require('./allerta-meteo');
+const { valutaCondizioni } = require('../allerta-meteo');
 
 const adessoFisso = new Date('2026-09-06T10:00:00');
 

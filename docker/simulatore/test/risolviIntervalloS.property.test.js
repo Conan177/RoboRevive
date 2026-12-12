@@ -1,5 +1,5 @@
 const fc = require('fast-check');
-const { risolviIntervalloS } = require('./risolviIntervalloS');
+const { risolviIntervalloS } = require('../risolviIntervalloS');
 
 const LIMITI = { defaultS: 30, minS: 1, maxS: 300 };
 

@@ -4,7 +4,7 @@ const {
   creaEvento,
   INTERVALLO_INIZIALE_S,
   MOLTIPLICATORE_SOGLIA,
-} = require('./stato-gateway');
+} = require('../stato-gateway');
 
 const T0 = 1_000_000;
 

@@ -1,6 +1,6 @@
 // logica/allerta-meteo.property.test.js
 const fc = require('fast-check');
-const { valutaCondizioni } = require('./allerta-meteo');
+const { valutaCondizioni } = require('../allerta-meteo');
 
 const TEMP_MIN = 5;
 const TEMP_MAX = 31;

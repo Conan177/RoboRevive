@@ -1,5 +1,5 @@
 const fc = require('fast-check');
-const { SCENARI, scenarioDaTopic } = require('./scenari');
+const { SCENARI, scenarioDaTopic } = require('../scenari');
 
 // Convenzione: ogni proprietà contiene UNA expect. Se fallisce lancia un errore,
 // fast-check lo intercetta, riduce il controesempio e lo riporta con il messaggio di Jest.

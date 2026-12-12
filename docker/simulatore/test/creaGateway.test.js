@@ -1,5 +1,5 @@
-const { creaGateway, LIMITI_INTERVALLO  } = require('./creaGateway');
-const { creaMqttFinto } = require('./test-utils/clientFinto');
+const { creaGateway, LIMITI_INTERVALLO  } = require('../creaGateway');
+const { creaMqttFinto } = require('../test-utils/clientFinto');
 
 // Valori scritti in chiaro di proposito: i test verificano il contratto MQTT,
 // non devono dipendere da costanti del sorgente.

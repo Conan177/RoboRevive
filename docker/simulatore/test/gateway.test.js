@@ -1,11 +1,11 @@
 // Test dell'entry point: verifica solo come le variabili d'ambiente arrivano a
 // creaGateway e come il client viene collegato agli scenari (la logica è testata altrove).
 jest.mock('mqtt', () => ({ connect: jest.fn() }));
-jest.mock('./creaGateway', () => ({
-  ...jest.requireActual('./creaGateway'),
+jest.mock('../creaGateway', () => ({
+  ...jest.requireActual('../creaGateway'),
   creaGateway: jest.fn(() => ({ client: 'client-finto' })),
 }));
-jest.mock('./simulazione', () => ({ collegaScenari: jest.fn() }));
+jest.mock('../simulazione', () => ({ collegaScenari: jest.fn() }));
 
 const CHIAVI = ['MQTT_HOST', 'MQTT_PASS_GATEWAY', 'INTERVALLO_HEARTBEAT_S'];
 const ORIGINALI = Object.fromEntries(CHIAVI.map((k) => [k, process.env[k]]));
@@ -24,9 +24,9 @@ function avviaEntryPoint(env) {
   let creaGatewayMock;
   let collegaScenariMock;
   jest.isolateModules(() => {
-    creaGatewayMock = require('./creaGateway').creaGateway;
-    collegaScenariMock = require('./simulazione').collegaScenari;
-    require('./gateway');
+    creaGatewayMock = require('../creaGateway').creaGateway;
+    collegaScenariMock = require('../simulazione').collegaScenari;
+    require('../gateway');
   });
   return { creaGatewayMock, collegaScenariMock };
 }

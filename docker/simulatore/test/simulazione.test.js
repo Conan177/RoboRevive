@@ -1,5 +1,5 @@
-const { collegaScenari } = require('./simulazione');
-const { creaClientFinto } = require('./test-utils/clientFinto');
+const { collegaScenari } = require('../simulazione');
+const { creaClientFinto } = require('../test-utils/clientFinto');
 
 const TOPIC_COMANDO = 'tagliaerba/gateway/cmd/simula/';
 const ORA = Date.UTC(2026, 10, 2, 10, 30, 0);

@@ -4,7 +4,7 @@ const {
   creaEvento,
   CONFIGURAZIONE_PREDEFINITA,
   TAG_ROBOT,
-} = require('./sessioni-lavoro');
+} = require('../sessioni-lavoro');
 
 // Tempi: gli eventi portano `adesso` in millisecondi (come Date.now()), la
 // configurazione è in secondi. Valori scritti in chiaro: sono il contratto dello schema.
