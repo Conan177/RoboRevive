@@ -1,6 +1,6 @@
 const fc = require('fast-check');
-const { creaGateway } = require('./creaGateway');
-const { creaMqttFinto } = require('./test-utils/clientFinto');
+const { creaGateway } = require('../creaGateway');
+const { creaMqttFinto } = require('../test-utils/clientFinto');
 
 const TOPIC_HEARTBEAT = 'tagliaerba/gateway/heartbeat';
 

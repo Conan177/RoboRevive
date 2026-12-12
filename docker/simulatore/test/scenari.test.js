@@ -1,4 +1,4 @@
-const { SCENARI, scenarioDaTopic } = require('./scenari');
+const { SCENARI, scenarioDaTopic } = require('../scenari');
 
 // 2 novembre 2026, 10:30:00 UTC (mese 10 = novembre: i mesi di Date.UTC partono da 0)
 const ORA = Date.UTC(2026, 10, 2, 10, 30, 0);

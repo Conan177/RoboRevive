@@ -1,4 +1,4 @@
-const { risolviIntervalloS } = require('./risolviIntervalloS');
+const { risolviIntervalloS } = require('../risolviIntervalloS');
 
 const LIMITI = { defaultS: 30, minS: 1, maxS: 300 };
 const LIMITI_PERMISSIVI = { defaultS: 30, minS: 0, maxS: 300 };

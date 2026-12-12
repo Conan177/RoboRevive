@@ -4,7 +4,7 @@ const {
   statoIniziale,
   creaEvento,
   CONFIGURAZIONE_PREDEFINITA,
-} = require('./sessioni-lavoro');
+} = require('../sessioni-lavoro');
 
 // Convenzione: ogni proprietà contiene UNA expect. Se fallisce lancia un errore,
 // fast-check lo intercetta, riduce il controesempio e lo riporta con il messaggio di Jest.

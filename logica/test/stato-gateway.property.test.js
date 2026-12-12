@@ -1,5 +1,5 @@
 const fc = require('fast-check');
-const { applicaEvento, statoIniziale, creaEvento } = require('./stato-gateway');
+const { applicaEvento, statoIniziale, creaEvento } = require('../stato-gateway');
 
 // Convenzione: ogni proprietà contiene UNA expect. Se la expect fallisce lancia un
 // errore, fast-check lo intercetta, riduce il controesempio (shrinking) e lo riporta.
