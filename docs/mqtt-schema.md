@@ -99,6 +99,7 @@ Payload:
 ### `tagliaerba/base/nfc-rilevato`
 
 Pubblicato da: **Nodo Gateway**, per conto del Nodo Base (che invia l'evento via ESP-NOW), quando il lettore rileva il tag NFC sul robot
+Sottoscritto da: Node-RED (logica delle sessioni di lavoro, vedi la sezione dedicata)
 Stato: implementato nel simulatore (scenario `rientro`); firmware reale da implementare
 QoS: 1 · Retain: No
 
@@ -139,6 +140,7 @@ QoS: 0 · Retain: No
 ### `tagliaerba/robot/partenza-rilevata`
 
 Pubblicato da: **Nodo Gateway**, per conto del Nodo Robot (via ESP-NOW), quando il pattern audio del motore in avvio viene riconosciuto
+Sottoscritto da: Node-RED (logica delle sessioni di lavoro, vedi la sezione dedicata)
 Stato: implementato nel simulatore (scenario `partenza`); firmware reale da implementare
 QoS: 1 · Retain: No
 
@@ -177,6 +179,90 @@ La logica sta nel modulo `logica/stato-gateway.js` (funzioni pure `creaEvento` e
 
 - Lo stato è tenuto in memoria (flow context): dopo un riavvio di Node-RED riparte da `sconosciuto`.
 - Se Node-RED si riavvia con il gateway già acceso, riceve lo status `online` retained e usa 300 s (soglia 900 s) fino al primo heartbeat utile.
+
+---
+
+## Sessioni di lavoro (logica Node-RED)
+
+Una sessione di lavoro è il periodo tra l'uscita del robot e il suo rientro alla base. La logica sta nel modulo `logica/sessioni-lavoro.js` (funzioni pure), che combina due eventi già presenti nello schema: `tagliaerba/robot/partenza-rilevata` e `tagliaerba/base/nfc-rilevato`.
+**Stato di implementazione**: implementata e verificata dai test in logica/
+
+**Tempo.** Si usa l'istante in cui Node-RED riceve il messaggio, non il campo `timestamp` del payload: gli ESP32 non hanno ancora una sorgente di tempo affidabile. Il campo `timestamp` resta informativo.
+
+**Stati**: `a_riposo` (iniziale), `in_corso` (robot fuori dalla base), `in_ritardo` (fuori da troppo tempo).
+
+**Eventi in ingresso**: `partenza`, `rientro` e `controllo` (nodo `inject` periodico).
+
+### Regole
+
+| Evento | Situazione | Effetto |
+|---|---|---|
+| `partenza` | `a_riposo` | stato `in_corso`, nuova sessione con inizio = adesso |
+| `partenza` | `in_corso` o `in_ritardo`, entro 60 s dall'ultima partenza | ignorata (duplicato) |
+| `partenza` | `in_corso` o `in_ritardo`, oltre 60 s | **ripartenza** (robot incastrato e rimesso in moto): stessa sessione, `interruzioni` + 1, ultima partenza = adesso, stato `in_corso` |
+| `rientro` | `in_corso` o `in_ritardo` | sessione chiusa e registrata, stato `a_riposo` |
+| `rientro` | `a_riposo`, entro 60 s dall'ultimo rientro | ignorato (duplicato) |
+| `rientro` | `a_riposo`, oltre 60 s | registrata una sessione con esito `inizio_sconosciuto`, senza durata |
+| `controllo` | `in_corso` da più di 4 ore dall'ultima partenza | stato `in_ritardo` |
+| `controllo` | sessione aperta da più di 12 ore dall'ultima partenza | sessione chiusa con esito `rientro_mancato`, senza durata, stato `a_riposo` |
+| `controllo` | altri casi | nessun cambiamento |
+
+### Sessione registrata
+
+| Campo | Descrizione |
+|---|---|
+| `inizio` | istante della prima partenza |
+| `fine` | istante del rientro |
+| `durataS` | secondi tra `inizio` e `fine`, **comprensivi di eventuali fermi**: intero, arrotondato per difetto al secondo |
+| `interruzioni` | numero di ripartenze avvenute durante la sessione |
+| `esito` | `regolare`, `breve`, `lunga`, `rientro_mancato`, `inizio_sconosciuto` oppure `orologio_incoerente` |
+
+I campi presenti dipendono dall'esito:
+
+| Esito | `inizio` | `fine` | `durataS` |
+|---|---|---|---|
+| `regolare`, `breve`, `lunga` | sì | sì | sì |
+| `orologio_incoerente` (durata negativa) | sì | sì | no |
+| `inizio_sconosciuto` (rientro senza partenza) | no | sì | no |
+| `rientro_mancato` (sessione abbandonata) | sì | no | no |
+
+Un campo assente non è presente nell'oggetto (non vale `null`).
+
+**Esito per durata**: `breve` sotto i 2 minuti (probabile falsa partenza), `lunga` sopra la soglia di ritardo (4 ore con i valori predefiniti), altrimenti `regolare`. Esattamente 2 minuti o esattamente 4 ore sono `regolare`.
+
+**Storico**: le ultime 20 sessioni, in ordine cronologico con la più recente in fondo. Quando è pieno, la registrazione di una nuova sessione scarta la più vecchia.
+
+**Confronti sui tempi**: "entro 60 s" include i 60 secondi esatti, quindi a 60 s un evento è ancora un duplicato. Le altre soglie (ritardo, abbandono, durata minima e massima) valgono in senso stretto: la condizione scatta solo oltre il valore indicato.
+
+### Soglie
+
+| Parametro | Valore predefinito |
+|---|---|
+| Finestra per i duplicati | 60 s |
+| Durata minima di una sessione regolare | 2 minuti |
+| Ritardo (dall'ultima partenza); stessa soglia oltre la quale una sessione chiusa è `lunga` | 4 ore |
+| Abbandono (dall'ultima partenza) | 12 ore |
+| Confidenza minima di una partenza | 0,6 |
+
+Le soglie sono parametri della logica, non costanti nascoste. Sviluppo futuro: renderle modificabili dalla dashboard (l'autonomia del robot cala con il tempo), con validazione dei valori e rispetto dell'ordine durata minima < ritardo < abbandono.
+
+### Dati non fidati
+
+- Una `partenza` con `confidenza` mancante, non numerica, fuori da [0, 1] o sotto la soglia viene ignorata.
+- Un `rientro` con un `tag_id` diverso da quello del robot viene ignorato.
+- Qualunque payload malformato viene scartato senza errori.
+
+### Requisito per il firmware
+
+Il Nodo Base deve pubblicare **un solo evento per ogni arrivo** del tag e nessun altro finché il tag non si allontana. Se il lettore rileggesse il tag per tutto il tempo della carica arriverebbero eventi a raffica per ore, e la finestra di 60 s non basterebbe. Il simulatore pubblica già un evento per ogni comando.
+
+### Limiti noti
+
+- Lo stato è in memoria: dopo un riavvio di Node-RED riparte vuoto, e un rientro che arriva subito dopo viene registrato come `inizio_sconosciuto`. Lo storico contiene le ultime 20 sessioni.
+- L'incastro non viene rilevato in tempo reale: il sistema non riceve nessun evento quando il robot si ferma. Si scopre dopo, dalla ripartenza (`interruzioni`), oppure dopo 4 ore di silenzio (`in_ritardo`).
+- La durata comprende i fermi: non è tempo di taglio.
+- La finestra dei 60 s per i duplicati è misurata dall'ultimo evento **accettato**, non dall'ultimo ricevuto. Un sensore che ripetesse lo stesso evento ogni 50 s verrebbe soppresso solo in parte: una partenza a più di 60 s dall'ultima accettata conta come ripartenza (un'interruzione ogni 100 s circa) e un rientro a robot già a riposo registra una sessione `inizio_sconosciuto`. Per questo il firmware deve pubblicare un solo evento per ogni arrivo (vedi "Requisito per il firmware"). Una finestra mobile, in cui ogni evento ricevuto sposta l'ancora, è uno sviluppo possibile.
+- La logica non valida le soglie: la validazione (interi entro limiti sensati e ordine durata minima < ritardo < abbandono) sarà introdotta quando le soglie diventeranno modificabili dalla dashboard.
 
 ---
 
@@ -272,7 +358,7 @@ Principio applicato: minimo privilegio per ruolo. Il `gateway` è l'unico client
 
 Il contratto di questo schema è verificato da test in `docker/simulatore`: unit e property-based (topic, payload, QoS, retain, Last Will configurato, validazione dell'intervallo di heartbeat, intervalli dei valori simulati), integrazione contro un Mosquitto reale con autenticazione (connessione, password errata, heartbeat, Last Will che scatta davvero, retained, comandi di simulazione) e smoke test del container. I test di integrazione possono essere riusati per il gateway reale.
 
-La logica dello stato del gateway (sezione "Stato del gateway") è verificata da test unit e property-based in `logica/` (job `test-logica` della CI).
+La logica dello stato del gateway e quella delle sessioni di lavoro sono verificate da test unit e property-based in `logica/` (job `test-logica` della CI). Per le sessioni di lavoro i test coprono ogni riga della tabella delle regole, i bordi delle soglie, le soglie configurabili e il comportamento con payload e sequenze di eventi arbitrari, compreso un orologio che torna indietro.
 
 ---
 
