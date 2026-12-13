@@ -7,8 +7,10 @@ module.exports = {
     // da dove gira (telefono o container).
     functionGlobalContext: {
         Controllo_Meteo: require('/data/logica/allerta-meteo.js'),
-        Stato_Gateway: require('/data/logica/stato-gateway.js')
+        Stato_Gateway: require('/data/logica/stato-gateway.js'),
         // aggiungere qui i prossimi moduli man mano che vengono creati, es.:
         // rilevamentoRientro: require('/data/logica/rilevamento-rientro.js')
+        Sessioni_Lavoro: require('/data/logica/sessioni-lavoro.js'),
+        Descrizione_Sessioni: require('/data/logica/descrizione-sessioni.js')
     }
 };
